@@ -139,7 +139,7 @@ export class HomeComponent {
     forkJoin({
       dashboard: this.dashboardService.getOverview(),
       projects: this.projectsService.getProjects(),
-      technologies: this.technologiesService.getTechnologies(),
+      technologies: this.technologiesService.getTechnologies(1, 1),
     })
       .pipe(takeUntilDestroyed())
       .subscribe({

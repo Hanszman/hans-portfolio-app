@@ -65,13 +65,13 @@ describe('TechnologyModalComponent', () => {
     expect(fixture.nativeElement.querySelector('.technology-modal-progress')).toBeTruthy();
   });
 
-  it('should enrich the selected technology with backend catalog data when opened', () => {
+  it('should enrich the selected technology with the detail endpoint when opened', () => {
     fixture.componentRef.setInput('isOpen', true);
     fixture.detectChanges();
 
     const httpTestingController = TestBed.inject(HttpTestingController);
     const request = httpTestingController.expectOne(
-      buildApiUrl('/technologies?page=1&pageSize=100&sortBy=sortOrder&sortDirection=asc'),
+      buildApiUrl('/technologies/angular'),
     );
     const projectsRequest = httpTestingController.expectOne(
       buildApiUrl('/projects?page=1&pageSize=100&sortBy=sortOrder&sortDirection=asc'),
@@ -81,7 +81,7 @@ describe('TechnologyModalComponent', () => {
     expect(
       fixture.nativeElement.querySelectorAll('.technology-modal-skeleton'),
     ).toHaveSize(11);
-    request.flush(createTechnologiesCollectionResponse());
+    request.flush(createTechnologiesCollectionResponse().data[0]);
     projectsRequest.flush(createProjectsCollectionResponse());
     fixture.detectChanges();
 
@@ -104,14 +104,14 @@ describe('TechnologyModalComponent', () => {
     expect(contextItems[1].textContent).toContain('01/01/2020 - Present');
   });
 
-  it('should keep fallback details and avoid duplicate requests when catalog requests fail', () => {
+  it('should keep fallback details on failure and fetch a different selection', () => {
     fixture.componentRef.setInput('isOpen', true);
     fixture.detectChanges();
 
     const httpTestingController = TestBed.inject(HttpTestingController);
     httpTestingController
       .expectOne(
-        buildApiUrl('/technologies?page=1&pageSize=100&sortBy=sortOrder&sortDirection=asc'),
+        buildApiUrl('/technologies/angular'),
       )
       .flush(null, {
         status: 500,
@@ -137,6 +137,49 @@ describe('TechnologyModalComponent', () => {
       type: 'Object Notations',
     });
     fixture.detectChanges();
+
+    httpTestingController.expectOne(buildApiUrl('/technologies/json')).flush(null, {
+      status: 404,
+      statusText: 'Not Found',
+    });
+    fixture.detectChanges();
+    expect(component.details().map((detail) => detail.value)).toContain('Object Notations');
+  });
+
+  it('should cancel the previous request and show details for Next.js', () => {
+    fixture.componentRef.setInput('isOpen', true);
+    fixture.detectChanges();
+    const controller = TestBed.inject(HttpTestingController);
+    const previous = controller.expectOne(buildApiUrl('/technologies/angular'));
+    const projects = controller.expectOne(
+      buildApiUrl('/projects?page=1&pageSize=100&sortBy=sortOrder&sortDirection=asc'),
+    );
+
+    fixture.componentRef.setInput('technology', {
+      slug: 'nextjs',
+      name: 'Next.js',
+      type: 'FRAMEWORKS',
+    });
+    fixture.detectChanges();
+    expect(previous.cancelled).toBeTrue();
+    controller.expectNone((request) => request.url.startsWith(buildApiUrl('/technologies?')));
+    controller.expectOne(buildApiUrl('/technologies/nextjs')).flush({
+      ...createTechnologiesCollectionResponse().data[0],
+      slug: 'nextjs',
+      name: 'Next.js',
+      level: 'STUDYING',
+      frequency: 'OCCASIONAL',
+    });
+    projects.flush(createProjectsCollectionResponse());
+    fixture.detectChanges();
+
+    const chart = fixture.nativeElement.querySelector('hans-chart');
+    expect(chart.radarIndicators).toHaveSize(4);
+    expect(chart.series[0].data[0].name).toBe('Next.js');
+    expect(fixture.nativeElement.querySelectorAll('.technology-modal-contexts li')).toHaveSize(2);
+    const progressBars = fixture.nativeElement.querySelectorAll('hans-progress-bar');
+    expect(progressBars[0].valueLabel).toBe('Studying');
+    expect(progressBars[1].valueLabel).toBe('Occasional');
   });
 
   it('should omit optional details when the selected item does not provide them', () => {

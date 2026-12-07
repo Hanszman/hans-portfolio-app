@@ -257,16 +257,16 @@ describe('TechnologyContextsOperationsComponent', () => {
       name: 'New technology',
       slug: 'new-technology',
     };
-    technologies.getTechnologies.and.returnValue(
+    technologies.getTechnologies.and.callFake((page = 1) =>
       of({
-        data: [refreshedTechnology],
+        data: page === 1 ? [technology] : [refreshedTechnology],
         pagination: {
-          page: 1,
+          page,
           pageSize: 100,
-          totalItems: 1,
-          totalPages: 1,
-          hasPreviousPage: false,
-          hasNextPage: false,
+          totalItems: 101,
+          totalPages: 2,
+          hasPreviousPage: page === 2,
+          hasNextPage: page === 1,
         },
       }),
     );
@@ -277,6 +277,7 @@ describe('TechnologyContextsOperationsComponent', () => {
         (option) => option.label,
       ),
     ).toContain('New technology (new-technology)');
+    expect(technologies.getTechnologies).toHaveBeenCalledWith(2, 100);
 
     technologies.getTechnologies.and.returnValue(throwError(() => new Error('refresh')));
     component['openUpdatePickerModal']();

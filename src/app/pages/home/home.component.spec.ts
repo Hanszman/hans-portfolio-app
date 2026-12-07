@@ -42,12 +42,13 @@ const defaultProjects = (): ProjectsCollectionResponse =>
 
 const defaultTechnologies = (): TechnologiesCollectionResponse =>
   createTechnologiesCollectionResponse({
+    data: createTechnologiesCollectionResponse().data.slice(0, 1),
     pagination: {
       page: 1,
-      pageSize: 100,
+      pageSize: 1,
       totalItems: 64,
-      totalPages: 1,
-      hasNextPage: false,
+      totalPages: 64,
+      hasNextPage: true,
       hasPreviousPage: false,
     },
   });
@@ -63,7 +64,7 @@ const flushHomeRequests = (
     .expectOne((request) => request.url.startsWith(buildApiUrl('/projects?')))
     .flush(projects);
   httpTestingController
-    .expectOne((request) => request.url.startsWith(buildApiUrl('/technologies?')))
+    .expectOne(buildApiUrl('/technologies?page=1&pageSize=1&sortBy=sortOrder&sortDirection=asc'))
     .flush(technologies);
 };
 
@@ -127,7 +128,8 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
 
-    expect(compiled.textContent).toContain('7+');
+    const component = fixture.componentInstance as unknown as HomeComponentTestHook;
+    expect(compiled.textContent).toContain(`${component.calculateCareerYears()}+`);
     expect(compiled.textContent).toContain('60+');
     expect(compiled.textContent).toContain('25+');
     expect(compiled.textContent).toContain('Main Technologies');
@@ -193,7 +195,7 @@ describe('HomeComponent', () => {
       .expectOne((request) => request.url.startsWith(buildApiUrl('/projects?')))
       .flush(defaultProjects());
     httpTestingController
-      .expectOne((request) => request.url.startsWith(buildApiUrl('/technologies?')))
+      .expectOne(buildApiUrl('/technologies?page=1&pageSize=1&sortBy=sortOrder&sortDirection=asc'))
       .flush(defaultTechnologies());
     httpTestingController.expectOne(buildApiUrl('/dashboard')).flush(null, {
       status: 500,

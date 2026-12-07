@@ -45,7 +45,6 @@ export class TechnologyModalComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly technologiesSignal = signal<TechnologyCollectionItemResponse[]>([]);
   private readonly projectsSignal = signal<ProjectCollectionItemResponse[]>([]);
-  private readonly hasRequestedTechnologiesSignal = signal(false);
   private readonly hasRequestedProjectsSignal = signal(false);
   private readonly technologiesLoadingSignal = signal(false);
   private readonly projectsLoadingSignal = signal(false);
@@ -53,6 +52,10 @@ export class TechnologyModalComponent {
   readonly technology = input<TechnologyModalItem | null>(null);
   readonly isOpen = input(false);
   readonly closed = output<void>();
+
+  private readonly selectedTechnologySlug = computed(() =>
+    this.isOpen() ? this.technology()?.slug : undefined,
+  );
 
   protected readonly isContentLoading = computed(
     () =>
@@ -131,12 +134,30 @@ export class TechnologyModalComponent {
   protected readonly formatRadarValue = (value: number): string => this.formatMonths(value);
 
   constructor() {
+    effect((onCleanup) => {
+      const slug = this.selectedTechnologySlug();
+      if (!slug) {
+        return;
+      }
+
+      this.technologiesSignal.set([]);
+      this.technologiesLoadingSignal.set(true);
+      const request = this.technologiesService.getTechnologyBySlug(slug).subscribe({
+        next: (technology) => {
+          this.technologiesSignal.set([technology]);
+          this.technologiesLoadingSignal.set(false);
+        },
+        error: () => this.technologiesLoadingSignal.set(false),
+      });
+
+      onCleanup(() => request.unsubscribe());
+    });
+
     effect(() => {
       if (!this.isOpen() || !this.technology()) {
         return;
       }
 
-      this.requestTechnologyCatalog();
       this.requestProjectCatalog();
     });
   }
@@ -167,28 +188,6 @@ export class TechnologyModalComponent {
     }
 
     return parts.join(' ');
-  }
-
-  private requestTechnologyCatalog(): void {
-    if (this.hasRequestedTechnologiesSignal()) {
-      return;
-    }
-
-    this.hasRequestedTechnologiesSignal.set(true);
-    this.technologiesLoadingSignal.set(true);
-    this.technologiesService
-      .getTechnologies()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.technologiesSignal.set(response.data);
-          this.technologiesLoadingSignal.set(false);
-        },
-        error: () => {
-          this.technologiesSignal.set([]);
-          this.technologiesLoadingSignal.set(false);
-        },
-      });
   }
 
   private requestProjectCatalog(): void {

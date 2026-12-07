@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
+import { fetchAllTechnologyPages } from '../../core/api/technologies/technologies-pagination.helper';
 import { TechnologiesService } from '../../core/api/technologies/technologies.service';
 import { TechnologyCollectionItemResponse } from '../../core/api/technologies/technologies.types';
 import { TranslationService } from '../../core/translation/translation.service';
@@ -36,7 +37,6 @@ import { SkillCardComponent } from './components/skill-card/skill-card.component
 import {
   buildEducationSkillCards,
   buildLanguageSkillCards,
-  fetchAllTechnologyPages,
   mapTechnologyToSkillCard,
   mapFormationToEducationModal,
 } from './helpers/skills.helper';

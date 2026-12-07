@@ -10,6 +10,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { TechnologyContextsService } from '../../../../core/api/technology-contexts/technology-contexts.service';
 import { TechnologyContextRecord } from '../../../../core/api/technology-contexts/technology-contexts.types';
+import { fetchAllTechnologyPages } from '../../../../core/api/technologies/technologies-pagination.helper';
 import { TechnologiesService } from '../../../../core/api/technologies/technologies.service';
 import { TechnologyCollectionItemResponse } from '../../../../core/api/technologies/technologies.types';
 import { AdminSessionService } from '../../../../core/admin-session/admin-session.service';
@@ -203,11 +204,11 @@ export class TechnologyContextsOperationsComponent implements OnInit {
     try {
       const [response, technologies] = await Promise.all([
         firstValueFrom(this.service.getAll(page, this.pagination().pageSize, search)),
-        firstValueFrom(this.technologiesService.getTechnologies()),
+        this.loadTechnologyOptions(),
       ]);
       this.recordsSignal.set(response.data);
       this.paginationSignal.set(response.pagination);
-      this.technologiesSignal.set(technologies.data);
+      this.technologiesSignal.set(technologies);
     } catch {
       this.errorSignal.set('pages.admin.technologyContexts.feedback.loadError');
       this.toast.showError('pages.admin.technologyContexts.feedback.loadError');
@@ -216,10 +217,18 @@ export class TechnologyContextsOperationsComponent implements OnInit {
     }
   }
 
+  private loadTechnologyOptions(): Promise<readonly TechnologyCollectionItemResponse[]> {
+    return firstValueFrom(
+      fetchAllTechnologyPages((page, pageSize) =>
+        this.technologiesService.getTechnologies(page, pageSize),
+      ),
+    );
+  }
+
   private async refreshTechnologyOptions(): Promise<void> {
     try {
-      const technologies = await firstValueFrom(this.technologiesService.getTechnologies());
-      this.technologiesSignal.set(technologies.data);
+      const technologies = await this.loadTechnologyOptions();
+      this.technologiesSignal.set(technologies);
     } catch {
       return;
     }

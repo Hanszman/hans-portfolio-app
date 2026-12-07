@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { buildApiUrl } from '../api.config';
 import {
   TechnologyAdminRecord,
+  TechnologyCollectionItemResponse,
   TechnologyMutationPayload,
   TechnologiesCollectionResponse,
 } from './technologies.types';
@@ -24,6 +25,12 @@ export class TechnologiesService {
 
     return this.httpClient.get<TechnologiesCollectionResponse>(
       buildApiUrl(`/technologies?${searchParams.toString()}`),
+    );
+  }
+
+  getTechnologyBySlug(slug: string): Observable<TechnologyCollectionItemResponse> {
+    return this.httpClient.get<TechnologyCollectionItemResponse>(
+      buildApiUrl(`/technologies/${encodeURIComponent(slug)}`),
     );
   }
 
